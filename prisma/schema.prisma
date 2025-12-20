@@ -1,0 +1,40 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "./client"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model unidadeDeSaude {
+  id              Int     @id @default(autoincrement())
+  nome            String
+  cnes            String  @unique
+  tipoMantenedora String
+  cidade          cidade? @relation(fields: [cidadeId], references: [id])
+  cidadeId        Int?    @map("id_cidade")
+
+  @@map("unidade_de_saude")
+}
+
+model estado {
+  id      Int      @id @default(autoincrement())
+  nome    String   @unique
+  UF      String   @unique
+  cidades cidade[]
+}
+
+model cidade {
+  id             Int              @id @default(autoincrement())
+  nome           String
+  estado         estado?          @relation(fields: [idEstado], references: [id])
+  idEstado       Int?             @map("id_estado")
+  unidadeDeSaude unidadeDeSaude[]
+}
