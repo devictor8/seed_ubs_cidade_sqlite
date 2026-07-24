@@ -1,45 +1,43 @@
 import { prisma } from "../prisma/prisma.js";
-import { normalizeText } from "./utils.js";
 
 interface UnidadeDeSaude {
   nome: string;
   cnes: string;
-  tipoMantenedora: string;
-  cidadeId: number;
+  municipio: string;
+  uf: string;
+  idTipoMantenedora: number;
+}
+
+async function obterOuCriarTipoMantenedora(tipo: string): Promise<number> {
+  let tipoMantenedora = await prisma.tipoMantenedora.findUnique({
+    where: { tipo },
+  });
+
+  if (!tipoMantenedora) {
+    tipoMantenedora = await prisma.tipoMantenedora.create({
+      data: { tipo },
+    });
+  }
+
+  return tipoMantenedora.id;
 }
 
 export async function juntarUnidadeDeSaudeComCidade(uniqueRecords: any) {
-  const cidades = await prisma.cidade.findMany({
-    include: {
-      estado: true,
-    },
-  });
-
   const unidadesDeSaude: UnidadeDeSaude[] = [];
 
-  uniqueRecords.map((us) => {
-    const idCidade = cidades.find((cidade) => {
-      if (
-        us.municipio_nome === normalizeText(cidade.nome) &&
-        us.uf_sigla === cidade.estado?.UF
-      ) {
-        return cidade;
-      }
-    });
+  for (const us of uniqueRecords) {
+    const idTipoMantenedora = await obterOuCriarTipoMantenedora(
+      us.natureza_juridica
+    );
 
-    if (!idCidade) {
-      console.log(
-        `Cidade não encontrada para a unidade: ${us.nome_fantasia} (CNES: ${us.cnes}) - Município: ${us.municipio_nome}/${us.uf_sigla}`
-      );
-    } else {
-      unidadesDeSaude.push({
-        nome: us.nome_fantasia,
-        cnes: us.cnes,
-        tipoMantenedora: us.natureza_juridica,
-        cidadeId: idCidade.id,
-      });
-    }
-  });
+    unidadesDeSaude.push({
+      nome: us.nome_fantasia,
+      cnes: us.cnes,
+      municipio: us.municipio_nome,
+      uf: us.uf_sigla,
+      idTipoMantenedora,
+    });
+  }
 
   return unidadesDeSaude;
 }

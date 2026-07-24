@@ -14,27 +14,21 @@ datasource db {
 }
 
 model unidadeDeSaude {
-  id              Int     @id @default(autoincrement())
-  nome            String
-  cnes            String  @unique
-  tipoMantenedora String
-  cidade          cidade? @relation(fields: [cidadeId], references: [id])
-  cidadeId        Int?    @map("id_cidade")
+  id                Int             @id @default(autoincrement())
+  nome              String
+  cnes              String          @unique
+  municipio         String?
+  uf                String?
+  idTipoMantenedora Int             @map("id_tipo_mantenedora")
+  tipoMantenedora   tipoMantenedora @relation(fields: [idTipoMantenedora], references: [id])
 
   @@map("unidade_de_saude")
 }
 
-model estado {
-  id      Int      @id @default(autoincrement())
-  nome    String   @unique
-  UF      String   @unique
-  cidades cidade[]
-}
-
-model cidade {
+model tipoMantenedora {
   id             Int              @id @default(autoincrement())
-  nome           String
-  estado         estado?          @relation(fields: [idEstado], references: [id])
-  idEstado       Int?             @map("id_estado")
+  tipo           String           @unique
   unidadeDeSaude unidadeDeSaude[]
+
+  @@map("tipo_mantenedora")
 }
